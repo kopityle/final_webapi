@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currency Monitor 🚀</title>
+
+</head>
+<body>
+
+    <h1> Панель Мониторинга Валют</h1>
+    
+    <div id="status-bar">Подключение к WebSocket...</div>
+    
+    <div id="log-container">
+        <!-- Сюда будут падать логи -->
+    </div>
+
+    <script>
+        const statusDiv = document.getElementById('status-bar');
+        const logsDiv = document.getElementById('log-container');
+        
+        // Адрес твоего WebSocket
+        const wsUrl = "ws://127.0.0.1:8000/ws/items";
+        let ws;
+
+        function connect() {
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                statusDiv.innerText = "✅ ПОДКЛЮЧЕНО К СЕРВЕРУ";
+                statusDiv.style.backgroundColor = "rgba(0, 230, 118, 0.2)";
+                statusDiv.style.color = "#00e676";
+                statusDiv.style.border = "1px solid #00e676";
+                addLog("SYSTEM", "Соединение установлено", "evt-connection_established");
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    
+                    // Пытаемся красиво отформатировать данные
+                    let displayData = "";
+                    
+                    // Если data это объект, превращаем в красивую строку
+                    if (typeof msg.data === 'object' && msg.data !== null) {
+                        displayData = JSON.stringify(msg.data, null, 2); 
+                        
+                        // Если внутри данных есть 'action', используем его для цвета
+                        if (msg.data.action) {
+                            if (msg.data.action === 'created') msg.event_type = 'created';
+                            if (msg.data.action === 'updated') msg.event_type = 'updated';
+                            if (msg.data.action === 'deleted') msg.event_type = 'deleted';
+                        }
+                    } else {
+                        displayData = msg.data;
+                    }
+
+                    addLog(msg.event_type || "Info", displayData, `evt-${msg.event_type}`);
+                } catch (e) {
+                    addLog("RAW", event.data, "");
+                }
+            };
+
+            ws.onclose = () => {
+                statusDiv.innerText = "❌ СОЕДИНЕНИЕ РАЗОРВАНО (Переподключение через 3с...)";
+                statusDiv.style.backgroundColor = "rgba(239, 83, 80, 0.2)";
+                statusDiv.style.color = "#ef5350";
+                statusDiv.style.border = "1px solid #ef5350";
+                setTimeout(connect, 3000);
+            };
+
+            ws.onerror = (err) => {
+                console.error("WS Error:", err);
+                ws.close();
+            };
+        }
+
+        function addLog(type, message, cssClass) {
+            const time = new Date().toLocaleTimeString();
+            
+            const row = document.createElement('div');
+            row.className = 'log-entry';
+            
+            row.innerHTML = `
+                <div style="display:flex; align-items:center;">
+                    <span class="timestamp">[${time}]</span>
+                    <span class="event-type ${cssClass}">${type.toUpperCase()}</span>
+                </div>
+                <span class="json-data">${message}</span>
+            `;
+
+            logsDiv.appendChild(row);
+            
+            // Автопрокрутка вниз
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+        }
+
+        // Запуск
+        connect();
+    </script>
+</body>
+</html>
