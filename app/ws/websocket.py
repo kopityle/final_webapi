@@ -2,7 +2,7 @@ import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from typing import List
 from datetime import datetime
-from app.schemas.schemas import WebSocketMessage # Предполагаем, что ты добавил схему
+from app.schemas.schemas import WebSocketMessage
 
 # Настраиваем логгер
 logger = logging.getLogger("uvicorn")

@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
     
     # 3. Планировщик задач
     scheduler = AsyncIOScheduler()
-    scheduler.add_job(fetch_currency_rates, 'interval', minutes=5)
+    scheduler.add_job(fetch_currency_rates, 'interval', minutes=1)
     scheduler.start()
     
     yield
